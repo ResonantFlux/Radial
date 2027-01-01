@@ -1,6 +1,6 @@
-# GoldenRatio Radial 3 | Windows
+# GoldenRatio Radial 3.1 | Windows
 
-Extract the entire folder into a writable location. Exit the old wheel first.
+Extract the entire folder into a writable location. Exit the old wheel and timer once before upgrading. Standalone Radial reloads without prompting. When included, its single-instance directive applies to the host script too.
 Use AutoHotkey 1.1.33+ Unicode on Windows 10/11 with Segoe MDL2 Assets.
 Run Radial/Radial.ahk or include it once at the bottom of GoldenRatio with
 #Include %A_ScriptDir%\Radial\Radial.ahk
@@ -9,7 +9,7 @@ Keep Vector.ahk, Timer.ahk and Radial.ini beside it. No Python or Flight.dat req
 ## Wheel
 Hold the physical key left of 1 and tap R. Release and select by click or outward flick.
 Esc or right-click cancels. Set Gesture=0 for click only. Focus loss cancels.
-Scroll over the central disc to rotate in 45 degree steps. The new orientation
+Scroll over the central disc for a smooth 45 degree turn. Change StepDegrees (1 to 90) and RotateMs (milliseconds) in [Display] for finer turns or slower movement. Try StepDegrees=7.5. The new orientation
 is saved immediately to Radial.ini. Labels stay upright.
 Scroll in the completely open wedge between Save and Paste to cycle Edit,
 Layout and Navigation. The gap rotates too. Three dots stay at upper left.
