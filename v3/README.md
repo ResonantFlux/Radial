@@ -1,0 +1,40 @@
+# GoldenRatio Radial 3 | Windows
+
+Extract the entire folder into a writable location. Exit the old wheel first.
+Use AutoHotkey 1.1.33+ Unicode on Windows 10/11 with Segoe MDL2 Assets.
+Run Radial/Radial.ahk or include it once at the bottom of GoldenRatio with
+#Include %A_ScriptDir%\Radial\Radial.ahk
+Keep Vector.ahk, Timer.ahk and Radial.ini beside it. No Python or Flight.dat required.
+
+## Wheel
+Hold the physical key left of 1 and tap R. Release and select by click or outward flick.
+Esc or right-click cancels. Set Gesture=0 for click only. Focus loss cancels.
+Scroll over the central disc to rotate in 45 degree steps. The new orientation
+is saved immediately to Radial.ini. Labels stay upright.
+Scroll in the completely open wedge between Save and Paste to cycle Edit,
+Layout and Navigation. The gap rotates too. Three dots stay at upper left.
+A fresh wheel starts in Edit. Return to the centre before another flick.
+Click or dwell over Paste for its fan. Move back to the centre to collapse it.
+
+Settings opens Radial.ini. Use v1 SendInput shortcuts, with executable sections
+overriding Default. Layout uses an example InDesign.exe profile. Check your
+bindings before working on live documents. App-specific actions marked DISABLED
+are silent outside configured programs. F23/F24 require editor bindings.
+Plain Text types the clipboard text without modifying the clipboard.
+
+## Timer
+Tick + S or the Timer sector launches or toggles the independent timer.
+Hiding it retains the countdown. For the shortcut leave Radial running.
+Scroll over the centre to add/subtract one minute. Single click starts or
+pauses after the Windows double-click interval. Double click opens time entry.
+Enter whole minutes, MM:SS or HH:MM:SS up to 99:59:59. Confirming pauses.
+The hand and arc show minutes within the current hour. The digits show total
+time. Drag the outer band to move, right-click to clear. At zero the timer
+returns, displays TIME UP and plays the Windows information sound.
+Exit Timer.ahk separately via its tray icon.
+
+## Windows smoke test
+In an unsaved scratch document, select dummy text. Check Copy, Paste fan,
+Esc and focus loss. Rotate, close, reopen and check orientation. Scroll through
+all layers in the gap and check that the underlying document does not scroll.
+Test a short 00:05 timer, hide it, check completion, then test pause and drag.
