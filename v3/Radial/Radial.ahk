@@ -1,4 +1,4 @@
-; Radial 3.3 | AutoHotkey v1.1.33+ Unicode
+; Radial 3.4 | AutoHotkey v1.1.33+ Unicode
 #SingleInstance Force
 #Include %A_LineFile%\..\Vector.ahk
 #If
@@ -510,6 +510,7 @@ RTDraw() {
     s := RT, ms := RTLeft()
     if (s.running && !ms) {
         s.running := 0, s.left := 0, s.done := 1, s.shown := 1
+        s.finishedAt := RTNow()
         RTTop()
         if s.alarm
             RTGong()
@@ -528,7 +529,11 @@ RTDraw() {
     if !hover
         zone := 0
     sec := Ceil(ms/1000)
-    sig := sec "|" s.running "|" s.done "|" alpha "|" s.alarm "|" s.pinned "|" zone "|" s.percent
+    ; Five one-second cycles. Reset and time entry clear done immediately.
+    elapsed := now-s.finishedAt
+    flash := s.done && elapsed<5000 && Mod(elapsed,1000)<500
+    ink := flash ? 0xFFFF3030 : 0xFFFFFFFF
+    sig := flash "|" sec "|" s.running "|" s.done "|" alpha "|" s.alarm "|" s.pinned "|" zone "|" s.percent
     if (sig=s.sig)
         return
     s.sig := sig
@@ -539,33 +544,32 @@ RTDraw() {
         glyph := A_Index=1 ? 0xEA8F : (A_Index=2 ? 0xE718 : 0xE740)
         over := zone=A_Index+1
         RVDot(s,c.x,c.y,50,over ? 0x65000000 : 0x01000000)
-        RVText(s,c.x,c.y,Chr(glyph),over ? 34.5 : 28.5,"Segoe MDL2 Assets",enabled ? 0xFFFFFFFF : 0x72FFFFFF)
-        if (enabled && A_Index!=3)
-            RVDot(s,c.x-24*RVC(c.a),c.y-24*RVS(c.a),4,0xFFFFFFFF)
+        px := (over ? 34.5 : 28.5)*0.8*(A_Index=3 ? 0.8 : 1)
+        RVText(s,c.x,c.y,Chr(glyph),px,"Segoe MDL2 Assets",enabled ? ink : (ink & 0x72FFFFFF))
     }
     ; Scale only the dial around the centre of its reusable surface.
     k := s.percent/100, offset := (1-k)*s.n/2
     DllCall("gdiplus\GdipTranslateWorldTransform","Ptr",s.g,"Float",offset,"Float",offset,"Int",0)
     DllCall("gdiplus\GdipScaleWorldTransform","Ptr",s.g,"Float",k,"Float",k,"Int",0)
     RVDot(s,0,0,336,alpha<<24)
-    RVArc(s,167,0,360,1,0xABFFFFFF)
+    RVArc(s,167,0,360,1,ink & 0xABFFFFFF)
     Loop, 60 {
         big := Mod(A_Index,5)=0
-        RVLine(s,A_Index*6, big ? 140 : 151,159,big ? 2.8 : 1,0xFFFFFFFF)
+        RVLine(s,A_Index*6, big ? 140 : 151,159,big ? 2.8 : 1,ink)
     }
     angle := Mod(sec,3600)/10
     if (sec && !angle)
         angle := 360
     if sec {
-        RVArc(s,165,-90,angle,5)
-        RVLine(s,angle-90,108,161,1.3,0xFFFFFFFF)
+        RVArc(s,165,-90,angle,5,ink)
+        RVLine(s,angle-90,108,161,1.3,ink)
     }
     txt := Format("{:02}:{:02}",Mod(sec//60,60),Mod(sec,60))
     if (sec>=3600)
         txt := Format("{:02}:",sec//3600) txt
-    RVText(s,0,0,txt,sec>=3600 ? 44 : 68,"Segoe UI Light")
+    RVText(s,0,0,txt,sec>=3600 ? 44 : 68,"Segoe UI Light",ink)
     if s.done
-        RVText(s,0,60,"T I M E   U P",12)
+        RVText(s,0,60,"T I M E   U P",12,"Segoe UI",ink)
     DllCall("gdiplus\GdipResetWorldTransform","Ptr",s.g)
     RVShow(s)
 }
