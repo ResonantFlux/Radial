@@ -47,7 +47,7 @@ RTToggle(wParam,lParam,msg,hwnd) {
     if !RT.shown
         Gui, RV:Hide
     else {
-        Gui, RV:Show, NA
+        Gui, RV:Show, NA, GoldenRatio Timer v3
         RT.sig := ""
         RTDraw()
     }
@@ -137,7 +137,7 @@ RTDraw() {
     s := RT, ms := RTLeft()
     if (s.running && !ms) {
         s.running := 0, s.left := 0, s.done := 1, s.shown := 1
-        Gui, RV:Show, NA
+        Gui, RV:Show, NA, GoldenRatio Timer v3
         SoundPlay, *64
     }
     if !s.shown
