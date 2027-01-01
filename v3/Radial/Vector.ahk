@@ -1,5 +1,5 @@
 ; Native 32-bit premultiplied surface, reused while the overlay is open.
-RVSurface(n, title) {
+RVSurface(n, title, guiName:="RV") {
     static token := 0
     if !token {
         DllCall("LoadLibrary","Str","gdiplus.dll","Ptr")
@@ -8,8 +8,10 @@ RVSurface(n, title) {
         if DllCall("gdiplus\GdiplusStartup","PtrP",token,"Ptr",&si,"Ptr",0)
             throw Exception("GDI+ startup failed")
     }
-    Gui, RV:New, +AlwaysOnTop -Caption +ToolWindow +E0x8080020 -DPIScale +Hwndhw
-    Gui, RV:Show, % "NA x0 y0 w" n " h" n, %title%
+    Gui, %guiName%:New, +AlwaysOnTop -Caption +ToolWindow +E0x8080000 -DPIScale +Hwndhw
+    if (guiName="RV")
+        Gui, RV:+E0x20
+    Gui, %guiName%:Show, % "NA x0 y0 w" n " h" n, %title%
     VarSetCapacity(info,40,0)
     NumPut(40,info,0,"UInt")
     NumPut(n,info,4,"Int")
@@ -26,10 +28,11 @@ RVSurface(n, title) {
     DllCall("gdiplus\GdipStringFormatGetGenericDefault","PtrP",fmt)
     DllCall("gdiplus\GdipSetStringFormatAlign","Ptr",fmt,"Int",1)
     DllCall("gdiplus\GdipSetStringFormatLineAlign","Ptr",fmt,"Int",1)
-    return {hw:hw,n:n,dc:dc,bmp:bmp,old:old,img:img,g:g,fmt:fmt,fonts:{}}
+    return {guiName:guiName,hw:hw,n:n,dc:dc,bmp:bmp,old:old,img:img,g:g,fmt:fmt,fonts:{}}
 }
 RVFree(s) {
-    Gui, RV:Destroy
+    name := s.guiName
+    Gui, %name%:Destroy
     for k,f in s.fonts
         DllCall("gdiplus\GdipDeleteFont","Ptr",f)
     DllCall("gdiplus\GdipDeleteStringFormat","Ptr",s.fmt)
