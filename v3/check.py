@@ -55,8 +55,28 @@ with wave.open(io.BytesIO(wav)) as sound:
     assert sound.getnchannels()==1 and sound.getsampwidth()==2
     assert sound.getnframes()==5*sound.getframerate()
 assert max(map(len,timer.splitlines()))<8192
-assert 2*195*math.sin(math.radians(7))>40
-assert 195-20>168 and 195+20<220
+assert 'over ? 34.5 : 28.5' in timer and 'GdipResetWorldTransform' in timer
+assert 's.x += old.x-next.x' in timer and 's.y += old.y-next.y' in timer
+assert 'RTScale(5)' in timer and 'RTScale(-5)' in timer
+def buttons(percent):
+    r=168*percent/100+32
+    return [(round(r*math.cos(a)),round(r*math.sin(a))) for a in
+            [math.radians(-135)+i*58/r for i in (-1,0,1)]]
+x,y=-700,150
+anchor=buttons(100)[2]
+prev=100
+for pct in list(range(100,201,5))+list(range(200,49,-5))+list(range(50,101,5)):
+    b=buttons(pct)
+    for i,c in enumerate(b):
+        assert 168*pct/100+25 < math.hypot(*c) < 400-25
+        for other in b[:i]: assert math.dist(c,other)>50
+    old=buttons(prev)[2]
+    x+=old[0]-b[2][0]
+    y+=old[1]-b[2][1]
+    assert (x+b[2][0],y+b[2][1])==(-700+anchor[0],150+anchor[1])
+    prev=pct
+assert (x,y)==(-700,150)
+print('OK: 31 scales, fixed icon centre, nonoverlapping controls, zero round-trip drift')
 assert 'dx*dx+dy*dy>=25' in timer and 'if (moved || !RT.shown)' in timer
 print('OK: integrated timer, button geometry, drag guard and five-second PCM gong')
 assert 'rot := w.angle' in wheel and 'w.angle' in re.search(r'    rel := (.+)',wheel)[1]
