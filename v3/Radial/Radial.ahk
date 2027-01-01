@@ -1,4 +1,4 @@
-; Radial 3.4 | AutoHotkey v1.1.33+ Unicode
+; Radial 3.5 | AutoHotkey v1.1.33+ Unicode
 #SingleInstance Force
 #Include %A_LineFile%\..\Vector.ahk
 #If
@@ -37,9 +37,9 @@ RWTimer() {
         CoordMode, Mouse, Screen
         MouseGetPos, mx, my
         IniRead, pct, %ini%, Timer, ScalePercent, 100
-        RT := RVSurface(800,"GoldenRatio Timer","RTDial")
+        RT := RVSurface(864,"GoldenRatio Timer","RTDial")
         RT.percent := Min(200,Max(50,Round(pct+0)))
-        RVPlace(RT,mx,my,Ceil(168*RT.percent/100)+61)
+        RVPlace(RT,mx,my,Ceil(180*RT.percent/100)+61)
         RT.ini := ini, RT.alarm := !!bell, RT.pinned := !!pin
         RT.left := 1500000, RT.running := 0, RT.shown := 1, RT.bg := 119, RT.lastFrame := RTNow()
         RT.delay := DllCall("GetDoubleClickTime")
@@ -356,7 +356,7 @@ RTTop() {
 }
 RTControl(s,i) {
     ; Constant arc spacing and screen-sized buttons at every dial size.
-    radius := 168*s.percent/100+32
+    radius := (s.extra ? 180 : 168)*s.percent/100+32
     a := -135+(i-2)*58*57.295779513/radius
     return {x:Round(radius*RVC(a)),y:Round(radius*RVS(a)),a:a}
 }
@@ -423,6 +423,7 @@ RTAdjust(d) {
 }
 RTReset() {
     global RT
+    RT.pressedAt := RTNow()
     RT.pending := 0, RT.running := 0
     SetTimer, RTSingle, Off
     RTSet(0)
@@ -432,6 +433,7 @@ RTPress() {
     h := RVPoint(RT), zone := RTZone(RT,h)
     if (!zone || zone=4)
         return
+    RT.pressedAt := RTNow()
     second := RT.pending
     RT.pending := 0
     SetTimer, RTSingle, Off
@@ -517,6 +519,9 @@ RTDraw() {
     }
     if !s.shown
         return
+    ; At exact hours the inner arc owns the last full hour.
+    sec := Ceil(ms/1000)
+    s.extra := Max(0,(sec-1)//3600)
     h := RVPoint(s)
     zone := RTZone(s,h)
     hover := !RWActive() && (h.r<=168*s.percent/100 || zone>1) && RTVisibleAtPointer(s)
@@ -528,12 +533,16 @@ RTDraw() {
     alpha := s.bg
     if !hover
         zone := 0
-    sec := Ceil(ms/1000)
     ; Five one-second cycles. Reset and time entry clear done immediately.
     elapsed := now-s.finishedAt
     flash := s.done && elapsed<5000 && Mod(elapsed,1000)<500
     ink := flash ? 0xFFFF3030 : 0xFFFFFFFF
-    sig := flash "|" sec "|" s.running "|" s.done "|" alpha "|" s.alarm "|" s.pinned "|" zone "|" s.percent
+    ; Acknowledge the press without waiting for double-click resolution.
+    age := s.pressedAt ? now-s.pressedAt : 250
+    fade := Min(1,Max(0,(Abs(age-100)-15)/100))
+    rim := (ink & 0xFFFFFF) | (Round(255*fade)<<24)
+    outline := (ink & 0xFFFFFF) | (Round(171*fade)<<24)
+    sig := flash "|" sec "|" s.running "|" s.done "|" alpha "|" s.alarm "|" s.pinned "|" zone "|" s.percent "|" rim
     if (sig=s.sig)
         return
     s.sig := sig
@@ -552,17 +561,25 @@ RTDraw() {
     DllCall("gdiplus\GdipTranslateWorldTransform","Ptr",s.g,"Float",offset,"Float",offset,"Int",0)
     DllCall("gdiplus\GdipScaleWorldTransform","Ptr",s.g,"Float",k,"Float",k,"Int",0)
     RVDot(s,0,0,336,alpha<<24)
-    RVArc(s,167,0,360,1,ink & 0xABFFFFFF)
+    RVArc(s,167,0,360,1,outline)
     Loop, 60 {
         big := Mod(A_Index,5)=0
-        RVLine(s,A_Index*6, big ? 140 : 151,159,big ? 2.8 : 1,ink)
+        RVLine(s,A_Index*6, big ? 140 : 151,159,big ? 2.8 : 1,rim)
     }
     angle := Mod(sec,3600)/10
     if (sec && !angle)
         angle := 360
     if sec {
-        RVArc(s,165,-90,angle,5,ink)
+        RVArc(s,165,-90,angle,5,rim)
         RVLine(s,angle-90,108,161,1.3,ink)
+    }
+    if s.extra {
+        ; 30 degrees per hour, seven units of clear space between strokes.
+        turns := (s.extra-1)//12
+        sweep := (s.extra-12*turns)*30
+        RVArc(s,177,-90,sweep,5,rim)
+        if turns
+            RVText(s,0,58,"+" (12*turns) " h",14,"Segoe UI",ink)
     }
     txt := Format("{:02}:{:02}",Mod(sec//60,60),Mod(sec,60))
     if (sec>=3600)
