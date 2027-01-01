@@ -1,4 +1,4 @@
-# GoldenRatio Radial 3.4 | Windows
+# GoldenRatio Radial 3.5 | Windows
 
 Extract the entire folder into a writable location. Exit the old wheel and timer once before upgrading. Standalone Radial reloads without prompting. When included, its single-instance directive applies to the host script too.
 Use AutoHotkey 1.1.33+ Unicode on Windows 10/11 with Segoe MDL2 Assets.
@@ -28,7 +28,12 @@ Hiding it retains the countdown. For the shortcut leave Radial running.
 Scroll over the centre to add/subtract one minute. Single click starts or
 pauses after the Windows double-click interval. Double click opens time entry.
 Enter whole minutes, MM:SS or HH:MM:SS up to 99:59:59. Confirming pauses.
-The hand and arc show minutes within the current hour. The digits show total
+Press the centre to pulse the rim and ticks. Digits remain readable.
+Above one hour a second arc adds 30 degrees per additional hour. At 2:30
+the outer arc covers two hour marks and the inner arc covers 30 minutes.
+At exactly 2:00 the inner arc is full and the outer arc adds one hour.
+Beyond a full outer turn the small +12 h (or multiple) counts completed turns.
+The controls move outward while that arc is present. The digits show total
 time. Drag from the centre to move. A movement of at least five pixels cancels
 the click. Right-click the centre to clear. The background fades away over
 250 ms when the pointer leaves. The markings stay bright.
