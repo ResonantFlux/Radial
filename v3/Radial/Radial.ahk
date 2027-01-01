@@ -1,4 +1,4 @@
-; Radial 3.2 | AutoHotkey v1.1.33+ Unicode
+; Radial 3.3 | AutoHotkey v1.1.33+ Unicode
 #SingleInstance Force
 #Include %A_LineFile%\..\Vector.ahk
 #If
@@ -36,8 +36,10 @@ RWTimer() {
         IniRead, pin, %ini%, Timer, Pinned, 1
         CoordMode, Mouse, Screen
         MouseGetPos, mx, my
-        RT := RVSurface(440,"GoldenRatio Timer","RTDial")
-        RVPlace(RT,mx,my,218)
+        IniRead, pct, %ini%, Timer, ScalePercent, 100
+        RT := RVSurface(800,"GoldenRatio Timer","RTDial")
+        RT.percent := Min(200,Max(50,Round(pct+0)))
+        RVPlace(RT,mx,my,Ceil(168*RT.percent/100)+61)
         RT.ini := ini, RT.alarm := !!bell, RT.pinned := !!pin
         RT.left := 1500000, RT.running := 0, RT.shown := 1, RT.bg := 119, RT.lastFrame := RTNow()
         RT.delay := DllCall("GetDoubleClickTime")
@@ -324,6 +326,9 @@ RWSend(w) {
 }
 
 ; Integrated timer
+#If RTHit()=4
+$WheelUp::RTScale(5)
+$WheelDown::RTScale(-5)
 #If RTHit()=1
 $WheelUp::RTAdjust(1)
 $WheelDown::RTAdjust(-1)
@@ -349,13 +354,38 @@ RTTop() {
     else
         Gui, RTDial:-AlwaysOnTop
 }
+RTControl(s,i) {
+    ; Constant arc spacing and screen-sized buttons at every dial size.
+    radius := 168*s.percent/100+32
+    a := -135+(i-2)*58*57.295779513/radius
+    return {x:Round(radius*RVC(a)),y:Round(radius*RVS(a)),a:a}
+}
+RTScale(delta) {
+    global RT
+    Critical
+    s := RT
+    if (!IsObject(s) || !s.shown || s.drag || RWActive())
+        return
+    pct := Min(200,Max(50,s.percent+delta))
+    if (pct=s.percent)
+        return
+    old := RTControl(s,3)
+    s.percent := pct
+    next := RTControl(s,3)
+    ; Subtract the exact displacement of the rendered icon, including rounding.
+    s.x += old.x-next.x
+    s.y += old.y-next.y
+    ini := s.ini
+    IniWrite, %pct%, %ini%, Timer, ScalePercent
+    RTDraw()
+}
 RTZone(s,h) {
-    if (h.r<=115)
+    if (h.r<=115*s.percent/100)
         return 1
-    Loop, 2 {
-        a := -135+(A_Index=1 ? -7 : 7)
-        dx := h.mx-s.x-220-195*RVC(a), dy := h.my-s.y-220-195*RVS(a)
-        if (dx*dx+dy*dy<=400)
+    Loop, 3 {
+        c := RTControl(s,A_Index)
+        dx := h.mx-s.x-s.n/2-c.x, dy := h.my-s.y-s.n/2-c.y
+        if (dx*dx+dy*dy<=625)
             return A_Index+1
     }
     return 0
@@ -385,7 +415,7 @@ RTSet(ms) {
 }
 RTAdjust(d) {
     global RT
-    if (RVPoint(RT).r>115)
+    if (RVPoint(RT).r>115*RT.percent/100)
         return
     RT.pending := 0
     SetTimer, RTSingle, Off
@@ -400,7 +430,7 @@ RTReset() {
 RTPress() {
     global RT
     h := RVPoint(RT), zone := RTZone(RT,h)
-    if !zone
+    if (!zone || zone=4)
         return
     second := RT.pending
     RT.pending := 0
@@ -488,7 +518,7 @@ RTDraw() {
         return
     h := RVPoint(s)
     zone := RTZone(s,h)
-    hover := !RWActive() && (h.r<=168 || zone>1) && RTVisibleAtPointer(s)
+    hover := !RWActive() && (h.r<=168*s.percent/100 || zone>1) && RTVisibleAtPointer(s)
     ; A nearly invisible hit surface keeps the centre draggable at rest.
     now := RTNow()
     step := Max(1,Min(118,Round((now-s.lastFrame)*118/250)))
@@ -498,23 +528,26 @@ RTDraw() {
     if !hover
         zone := 0
     sec := Ceil(ms/1000)
-    sig := sec "|" s.running "|" s.done "|" alpha "|" s.alarm "|" s.pinned "|" zone
+    sig := sec "|" s.running "|" s.done "|" alpha "|" s.alarm "|" s.pinned "|" zone "|" s.percent
     if (sig=s.sig)
         return
     s.sig := sig
     DllCall("gdiplus\GdipGraphicsClear","Ptr",s.g,"UInt",0)
-    RVDot(s,0,0,336,alpha<<24)
-    Loop, 2 {
-        a := -135+(A_Index=1 ? -7 : 7)
-        x := 195*RVC(a), y := 195*RVS(a)
-        enabled := A_Index=1 ? s.alarm : s.pinned
-        glyph := A_Index=1 ? 0xEA8F : 0xE718
+    Loop, 3 {
+        c := RTControl(s,A_Index)
+        enabled := A_Index=1 ? s.alarm : (A_Index=2 ? s.pinned : 1)
+        glyph := A_Index=1 ? 0xEA8F : (A_Index=2 ? 0xE718 : 0xE740)
         over := zone=A_Index+1
-        RVDot(s,x,y,40,over ? 0x65000000 : 0x01000000)
-        RVText(s,x,y,Chr(glyph),over ? 23 : 19,"Segoe MDL2 Assets",enabled ? 0xFFFFFFFF : 0x72FFFFFF)
-        if enabled
-            RVDot(s,177*RVC(a),177*RVS(a),4,0xFFFFFFFF)
+        RVDot(s,c.x,c.y,50,over ? 0x65000000 : 0x01000000)
+        RVText(s,c.x,c.y,Chr(glyph),over ? 34.5 : 28.5,"Segoe MDL2 Assets",enabled ? 0xFFFFFFFF : 0x72FFFFFF)
+        if (enabled && A_Index!=3)
+            RVDot(s,c.x-24*RVC(c.a),c.y-24*RVS(c.a),4,0xFFFFFFFF)
     }
+    ; Scale only the dial around the centre of its reusable surface.
+    k := s.percent/100, offset := (1-k)*s.n/2
+    DllCall("gdiplus\GdipTranslateWorldTransform","Ptr",s.g,"Float",offset,"Float",offset,"Int",0)
+    DllCall("gdiplus\GdipScaleWorldTransform","Ptr",s.g,"Float",k,"Float",k,"Int",0)
+    RVDot(s,0,0,336,alpha<<24)
     RVArc(s,167,0,360,1,0xABFFFFFF)
     Loop, 60 {
         big := Mod(A_Index,5)=0
@@ -533,6 +566,7 @@ RTDraw() {
     RVText(s,0,0,txt,sec>=3600 ? 44 : 68,"Segoe UI Light")
     if s.done
         RVText(s,0,60,"T I M E   U P",12)
+    DllCall("gdiplus\GdipResetWorldTransform","Ptr",s.g)
     RVShow(s)
 }
 
