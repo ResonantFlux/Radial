@@ -1,10 +1,10 @@
-# GoldenRatio Radial 3.1 | Windows
+# GoldenRatio Radial 3.2 | Windows
 
 Extract the entire folder into a writable location. Exit the old wheel and timer once before upgrading. Standalone Radial reloads without prompting. When included, its single-instance directive applies to the host script too.
 Use AutoHotkey 1.1.33+ Unicode on Windows 10/11 with Segoe MDL2 Assets.
 Run Radial/Radial.ahk or include it once at the bottom of GoldenRatio with
 #Include %A_ScriptDir%\Radial\Radial.ahk
-Keep Vector.ahk, Timer.ahk and Radial.ini beside it. No Python or Flight.dat required.
+Keep Vector.ahk and Radial.ini beside it. No Python or Flight.dat required.
 
 ## Wheel
 Hold the physical key left of 1 and tap R. Release and select by click or outward flick.
@@ -23,18 +23,25 @@ are silent outside configured programs. F23/F24 require editor bindings.
 Plain Text types the clipboard text without modifying the clipboard.
 
 ## Timer
-Tick + S or the Timer sector launches or toggles the independent timer.
+Tick + S or the Timer sector toggles the timer built into Radial.ahk.
 Hiding it retains the countdown. For the shortcut leave Radial running.
 Scroll over the centre to add/subtract one minute. Single click starts or
 pauses after the Windows double-click interval. Double click opens time entry.
 Enter whole minutes, MM:SS or HH:MM:SS up to 99:59:59. Confirming pauses.
 The hand and arc show minutes within the current hour. The digits show total
-time. Drag the outer band to move, right-click to clear. At zero the timer
-returns, displays TIME UP and plays the Windows information sound.
-Exit Timer.ahk separately via its tray icon.
+time. Drag from the centre to move. A movement of at least five pixels cancels
+the click. Right-click the centre to clear. The background fades away over
+250 ms when the pointer leaves. The markings stay bright.
+
+Two buttons follow the upper-left arc. The lower bell enables a single gong
+at zero. The higher pin keeps the timer above other windows. A bright icon
+with a dot means enabled. Both preferences are saved in Radial.ini.
+At zero, even a hidden timer returns with TIME UP. Exit Radial to stop it.
+The gong is embedded in Radial.ahk. No separate sound or timer file is needed.
 
 ## Windows smoke test
 In an unsaved scratch document, select dummy text. Check Copy, Paste fan,
 Esc and focus loss. Rotate, close, reopen and check orientation. Scroll through
 all layers in the gap and check that the underlying document does not scroll.
 Test a short 00:05 timer, hide it, check completion, then test pause and drag.
+Repeat muted. Check pinning behind another window, then reopen the wheel while the timer runs.
