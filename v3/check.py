@@ -68,6 +68,7 @@ prev=100
 for pct in list(range(100,201,5))+list(range(200,49,-5))+list(range(50,101,5)):
     b=buttons(pct)
     for i,c in enumerate(b):
+        assert abs(math.hypot(*c)-(168*pct/100+32))<=math.sqrt(0.5)
         assert 168*pct/100+25 < math.hypot(*c) < 400-25
         for other in b[:i]: assert math.dist(c,other)>50
     old=buttons(prev)[2]
@@ -95,3 +96,11 @@ for start,delta in [(315,45),(0,-45),(352.5,7.5),(7.5,-15),(345,135)]:
             rel=eval(rel_fn,env,locals())
             assert eval(slot_fn,env,locals())==i+1
 print('OK: 105 motion samples, 840 intermediate sector checks and timer references')
+
+assert 'RVDot(s,c.x-24' not in timer and '*0.8*(A_Index=3 ? 0.8 : 1)' in timer
+assert 's.finishedAt := RTNow()' in timer and 'sig := flash' in timer
+rule=re.search(r'flash := (.+)',timer)[1].replace('s.done','done').replace('&&','and')
+for done in (True,False):
+    for elapsed in range(6001):
+        assert eval(rule,env,locals()) == (done and elapsed<5000 and elapsed//500%2==0)
+print('OK: 93 icon centres within pixel rounding, five flashes, no reset flash')
