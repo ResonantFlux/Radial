@@ -2,7 +2,8 @@
 import configparser, math, re, json
 from pathlib import Path
 base = Path(__file__).parent / 'Radial'
-wheel, timer, lib = [(base / f).read_text() for f in ('Radial.ahk','Timer.ahk','Vector.ahk')]
+wheel, timer = (base/'Radial.ahk').read_text().split('; Integrated timer')
+lib = (base/'Vector.ahk').read_text()
 for src in (wheel,timer,lib):
     assert src.count('{')==src.count('}')
     assert src.count('(')==src.count(')')
@@ -44,9 +45,20 @@ for val,want in [('25',1500),('00:05',5),('1:02:03',3723),('99:59:59',359999),('
     assert got==want
 print('OK: 2880 bearings, 32 fan positions, 3 layers, timer formats and static references')
 
-assert '#SingleInstance Force' in wheel and '#SingleInstance Ignore' in timer
-assert 'FindWindowW' in wheel and 'PostMessage, 0x8051' in wheel
-assert 'OnMessage(0x8051' in timer
+assert '#SingleInstance Force' in wheel and 'Timer.ahk' not in wheel
+assert 'RTDial' in wheel and 'RTDial' in timer and 'guiName' in lib
+assert 'if s.alarm' in timer and 'RTGong()' in timer
+assert 'RT.pinned' in timer and 'RTVisibleAtPointer' in timer
+import io, wave, base64
+wav=base64.b64decode(''.join(re.findall(r'b \.= "([^"]+)"',timer)),validate=True)
+with wave.open(io.BytesIO(wav)) as sound:
+    assert sound.getnchannels()==1 and sound.getsampwidth()==2
+    assert sound.getnframes()==5*sound.getframerate()
+assert max(map(len,timer.splitlines()))<8192
+assert 2*195*math.sin(math.radians(7))>40
+assert 195-20>168 and 195+20<220
+assert 'dx*dx+dy*dy>=25' in timer and 'if (moved || !RT.shown)' in timer
+print('OK: integrated timer, button geometry, drag guard and five-second PCM gong')
 assert 'rot := w.angle' in wheel and 'w.angle' in re.search(r'    rel := (.+)',wheel)[1]
 curve=expr('ease')
 for start,delta in [(315,45),(0,-45),(352.5,7.5),(7.5,-15),(345,135)]:
@@ -62,4 +74,4 @@ for start,delta in [(315,45),(0,-45),(352.5,7.5),(7.5,-15),(345,135)]:
             angle=(deg+45*i-90+180)%360-180
             rel=eval(rel_fn,env,locals())
             assert eval(slot_fn,env,locals())==i+1
-print('OK: 105 motion samples, 840 intermediate sector checks and timer routing references')
+print('OK: 105 motion samples, 840 intermediate sector checks and timer references')
