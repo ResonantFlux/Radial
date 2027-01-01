@@ -18,7 +18,7 @@ for layer in layers:
         assert cmd in ('','Settings','Paste','Timer') or cmd in ini['Default']
 def expr(key):
     src=re.search(r'^    '+re.escape(key)+r' := (.+)',wheel,re.M)[1]
-    return compile(src.replace('w.Rotation','rotation').replace('h.a','angle'),key,'eval')
+    return compile(src.replace('w.angle','(rotation*45)').replace('h.a','angle'),key,'eval')
 rel_fn, slot_fn, fan_fn = map(expr,['rel','h.slot','t'])
 env={'__builtins__':{},'Mod':math.fmod,'Floor':math.floor}
 for rotation in range(8):
@@ -43,3 +43,23 @@ for val,want in [('25',1500),('00:05',5),('1:02:03',3723),('99:59:59',359999),('
             break
     assert got==want
 print('OK: 2880 bearings, 32 fan positions, 3 layers, timer formats and static references')
+
+assert '#SingleInstance Force' in wheel and '#SingleInstance Ignore' in timer
+assert 'FindWindowW' in wheel and 'PostMessage, 0x8051' in wheel
+assert 'OnMessage(0x8051' in timer
+assert 'rot := w.angle' in wheel and 'w.angle' in re.search(r'    rel := (.+)',wheel)[1]
+curve=expr('ease')
+for start,delta in [(315,45),(0,-45),(352.5,7.5),(7.5,-15),(345,135)]:
+    frames=[]
+    for tick in range(21):
+        t=tick/20
+        frames.append(start+delta*eval(curve,env,locals()))
+    assert frames[0]==start and frames[-1]==start+delta
+    assert all((b-a)*delta>0 for a,b in zip(frames,frames[1:]))
+    for deg in frames:
+        rotation=deg/45
+        for i in range(8):
+            angle=(deg+45*i-90+180)%360-180
+            rel=eval(rel_fn,env,locals())
+            assert eval(slot_fn,env,locals())==i+1
+print('OK: 105 motion samples, 840 intermediate sector checks and timer routing references')
