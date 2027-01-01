@@ -1,4 +1,4 @@
-# GoldenRatio Radial 3.3 | Windows
+# GoldenRatio Radial 3.4 | Windows
 
 Extract the entire folder into a writable location. Exit the old wheel and timer once before upgrading. Standalone Radial reloads without prompting. When included, its single-instance directive applies to the host script too.
 Use AutoHotkey 1.1.33+ Unicode on Windows 10/11 with Segoe MDL2 Assets.
@@ -34,9 +34,8 @@ the click. Right-click the centre to clear. The background fades away over
 250 ms when the pointer leaves. The markings stay bright.
 
 Three controls follow the upper-left arc. The lower bell enables a single gong
-at zero. The higher pin keeps the timer above other windows. Scroll over the upper diagonal arrows to scale the dial from 50% to 200% in five percentage point steps. The arrows stay under the pointer. The three icons retain their size. ScalePercent is saved under [Timer]. A bright toggle icon
-with a dot means enabled. All three preferences are saved in Radial.ini.
-At zero, even a hidden timer returns with TIME UP. Exit Radial to stop it.
+at zero. The higher pin keeps the timer above other windows. Scroll over the upper diagonal arrows to scale the dial from 50% to 200% in five percentage point steps. The arrows stay under the pointer. The three icons retain their size. ScalePercent is saved under [Timer]. A bright toggle icon means enabled. All three preferences are saved in Radial.ini.
+At zero, even a hidden timer returns with TIME UP. The white markings flash red once a second for five seconds, including when muted. Exit Radial to stop it.
 The gong is embedded in Radial.ahk. No separate sound or timer file is needed.
 
 ## Windows smoke test
