@@ -1,4 +1,5 @@
-; Radial 3 | AutoHotkey v1.1.33+ Unicode
+; Radial 3.1 | AutoHotkey v1.1.33+ Unicode
+#SingleInstance Force
 #Include %A_LineFile%\..\Vector.ahk
 #If
 SC029 & r::
@@ -27,14 +28,29 @@ RWActive() {
 }
 RWTimer() {
     SplitPath, A_LineFile,, dir
-    old := A_DetectHiddenWindows
-    DetectHiddenWindows, On
-    id := WinExist("GoldenRatio Timer v3 ahk_class AutoHotkeyGUI")
-    if id
+    static starting := 0
+    Critical
+    ; FindWindow includes hidden top-level windows, independent of title match mode.
+    id := DllCall("FindWindowW","WStr","AutoHotkeyGUI","WStr","GoldenRatio Timer v3","Ptr")
+    if id {
+        previous := A_DetectHiddenWindows
+        DetectHiddenWindows, On
         PostMessage, 0x8051,0,0,, ahk_id %id%
-    else
-        Run, "%A_AhkPath%" "%dir%\Timer.ahk"
-    DetectHiddenWindows, %old%
+        DetectHiddenWindows, %previous%
+        starting := 0
+        return
+    }
+    now := DllCall("GetTickCount64","Int64")
+    if (now<starting)
+        return
+    starting := now+1500
+    if (A_IsCompiled || !FileExist(dir "\Timer.ahk")) {
+        MsgBox, 48, Radial, Run the uncompiled Radial.ahk with Timer.ahk beside it.
+        return
+    }
+    Run, "%A_AhkPath%" "%dir%\Timer.ahk", %dir%, UseErrorLevel
+    if ErrorLevel
+        MsgBox, 48, Radial, Could not start Timer.ahk.
 }
 RWToggle() {
     global RW
@@ -51,11 +67,13 @@ RWToggle() {
     ; Fit only the visible wheel and the side used by the rotating Paste fan.
     RVPlace(w,mx,my,251)
     w.target := target, w.app := app, w.ini := ini
-    for key,def in {Gesture:1,FadeIn:180,FadeOut:180,FanFade:155,Dwell:260,Opacity:255,Rotation:0} {
+    for key,def in {Gesture:1,FadeIn:180,FadeOut:180,FanFade:155,Dwell:260,Opacity:255,Rotation:0,StepDegrees:45,RotateMs:200} {
         IniRead, value, %ini%, Display, %key%, %def%
         w[key] := Max(0,value+0)
     }
-    w.Rotation := Mod(Round(w.Rotation),8)
+    w.Rotation := Mod(w.Rotation,8)
+    w.goal := w.angle := w.Rotation*45
+    w.StepDegrees := Min(90,Max(1,w.StepDegrees))
     RWFit(w,mx,my)
     w.layers := [["Timer","Copy","Paste","","Save","Undo","Zoom","Settings"],["Print","Duplicate","Lock","","Hide","Group","Align","Export"],["Find","Replace","SelectAll","","End","Home","Next","Previous"]]
     w.icons := [[0xE916,0xE8C8,0xE77F,0,0xE74E,0xE7A7,0xE71E,0xE713],[0xE749,0xE8C8,0xE72E,0,0xED1A,0xE902,0xE8E4,0xEDE1],[0xE721,0xE8AB,0xE8B3,0,0xE74B,0xE80F,0xE76C,0xE76B]]
@@ -85,12 +103,26 @@ RWFit(w,mx,my) {
 }
 RWHit(w) {
     h := RVPoint(w)
-    rel := Mod(h.a+720-45*w.Rotation,360)
+    rel := Mod(h.a+720-Mod(w.angle,360),360)
     h.slot := Mod(Floor((rel+112.5)/45),8)+1
     h.main := h.r>=94 && h.r<=226 ? h.slot : 0
     t := Mod(rel+180,360)-180
     h.sub := (h.r>226 && Abs(t)<60) ? Floor((t+60)/30)+1 : 0
     return h
+}
+RWAnimate(w) {
+    if !w.moving
+        return
+    elapsed := DllCall("GetTickCount64","Int64")-w.motionStart
+    t := Min(1,elapsed/Max(1,w.RotateMs))
+    ease := 1-(1-t)**3
+    w.angle := w.origin+(w.goal-w.origin)*ease
+    w.x := Round(w.x0+(w.x1-w.x0)*ease)
+    w.y := Round(w.y0+(w.y1-w.y0)*ease)
+    if (t>=1) {
+        w.moving := 0
+        w.angle := w.goal := w.Rotation*45
+    }
 }
 RWScroll(dir) {
     global RW
@@ -100,9 +132,15 @@ RWScroll(dir) {
         return
     h := RWHit(w)
     if (h.r<94) {
-        w.Rotation := Mod(w.Rotation+dir+8,8)
+        ; Keep the destination unwrapped so a 315 -> 0 turn continues clockwise.
+        w.origin := w.angle, w.goal += dir*w.StepDegrees
+        w.Rotation := Mod(Mod(w.goal,360)+360,360)/45
+        w.x0 := w.x, w.y0 := w.y
         RVPlace(w,w.x+352,w.y+352,251)
         RWFit(w,h.mx,h.my)
+        w.x1 := w.x, w.y1 := w.y
+        w.x := w.x0, w.y := w.y0
+        w.motionStart := DllCall("GetTickCount64","Int64"), w.moving := 1
         ini := w.ini
         IniWrite, % w.Rotation, %ini%, Display, Rotation
         if ErrorLevel
@@ -156,6 +194,7 @@ RWTick() {
     }
     if !WinActive("ahk_id " w.target)
         return RWClose()
+    RWAnimate(w)
     h := RWHit(w)
     if (h.r<94)
         w.fan := 0, w.armed := 1
@@ -184,7 +223,7 @@ RWTick() {
     sub := w.fan ? h.sub : 0
     fade := w.fan ? Min(1,(now-w.fanStart)/Max(1,w.FanFade)) : 0
     level := hot ? Min(1,(now-w.entered)/120) : 0
-    sig := w.layer "|" w.Rotation "|" hot "|" sub "|" fade "|" level
+    sig := w.layer "|" w.angle "|" w.x "|" w.y "|" hot "|" sub "|" fade "|" level
     Loop, 3 {
         i := A_Index
         w.dots[i] := i=w.layer ? Min(1,w.dots[i]+0.11) : Max(0,w.dots[i]-0.11)
@@ -200,7 +239,7 @@ RWTick() {
 }
 RWPaint(w,hot,sub,fade,level) {
     DllCall("gdiplus\GdipGraphicsClear","Ptr",w.g,"UInt",0)
-    rot := 45*w.Rotation
+    rot := w.angle
     RVDot(w,0,0,188,0x64000000)
     RVArc(w,160,rot+67.5,315,132,0x73000000)
     RVArc(w,226,rot+67.5,315,1.2,0xDFFFFFFF)
